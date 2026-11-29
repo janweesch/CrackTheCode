@@ -1,5 +1,6 @@
 from __future__ import annotations
-from itertools import product, accumulate
+from collections import Counter
+from itertools import product, permutations
 import random
 from typing import TYPE_CHECKING, Generator, List, Tuple
 
@@ -48,9 +49,8 @@ class Algorithm(Player):
     def who_am_i(self) -> str:
         return "Computer"
 
-    def two_numbers_guess(self, current_guess: str, number_1: str, index_1: int, number_2: str, index_2: int) -> str:
+    def two_numbers_guess(self, current_guess_list: List[str], number_1: str, index_1: int, number_2: str, index_2: int) -> str:
 
-            current_guess_list = list(current_guess)
             current_guess_list[index_1] = number_1
             current_guess_list[index_2] = number_2
             return ''.join(current_guess_list)
@@ -186,69 +186,146 @@ class BinaryBacktracking(Backtracking):
 
         p_h_index_list = [index for index in range(len(guess))] # indexes of place holders (p_h)
 
+        freq = Counter(search_domain)
+        search_domain.sort(key=lambda x: freq[x])
+        search_domain_length = len(search_domain)
+
         # pointers
         l_p = 0
         r_p = len(guess) # always showing to last element in searching area
         m_p = r_p // 2  # up rounded middle element
+        end_p = 0
 
         guess_list = list(guess) # guess list
 
         match = 0 # number of correct positions
 
-        for number in search_domain[:-2]:
+        number_pos = 0 # index position in search_domain
+        while number_pos < search_domain_length:
 
-            found = False  # found the correct position
+            if search_domain_length-number_pos == freq[search_domain[number_pos]]:
+                for index in p_h_index_list:
+                    guess_list[index] = search_domain[number_pos]
+                yield ''.join(guess_list)
 
-            while not found:
+            elif search_domain_length-number_pos == 2:
 
-                current_guess_list = guess_list.copy()
-
-                for index in p_h_index_list[l_p:m_p]:
-                    current_guess_list[index] = number
-
-                current_guess = ''.join(current_guess_list)
+                # Last possible choices
+                current_guess = self.two_numbers_guess(current_guess_list=guess_list, number_1=search_domain[-2],
+                                                       index_1=p_h_index_list[0], number_2=search_domain[-1],
+                                                       index_2=p_h_index_list[1])
 
                 yield current_guess
 
                 current_match = self.game.compare_code(guess=current_guess)
 
-                # search right
                 if current_match == match:
-                    l_p = m_p
-                    m_p = (l_p + r_p) // 2
+                    current_guess = self.two_numbers_guess(current_guess_list=guess_list, number_1=search_domain[-2],
+                                                           index_1=p_h_index_list[1], number_2=search_domain[-1],
+                                                           index_2=p_h_index_list[0])
 
-                # search left
-                elif current_match > match:
-                    r_p = m_p
-                    m_p = (l_p + r_p) // 2
+                    yield current_guess
 
-                if l_p == r_p-1:
-                    found = True
-                    match += 1
+            else:
+                while True:
 
-            # update guess
-            guess_list[p_h_index_list[l_p]] = number
+                    current_guess_list = guess_list.copy()
 
-            # update p_h_list
-            p_h_index_list.pop(l_p)
+                    for index in p_h_index_list[l_p:m_p]:
+                        current_guess_list[index] = search_domain[number_pos]
 
-            # update pointer
-            l_p = 0
-            r_p = len(p_h_index_list)
-            m_p = r_p // 2
+                    current_guess = ''.join(current_guess_list)
 
-        current_guess = ''.join(guess_list)
+                    yield current_guess
 
-        # Last possible choices
-        current_guess = self.two_numbers_guess(current_guess=current_guess, number_1=search_domain[-2], index_1=p_h_index_list[0], number_2=search_domain[-1], index_2=p_h_index_list[1])
+                    current_match = self.game.compare_code(guess=current_guess)
 
-        yield current_guess
+                    # search right
+                    if current_match == match + m_p - l_p:
+                        match += m_p - l_p
+                        end_p = m_p
+                        break
 
-        current_match = self.game.compare_code(guess=current_guess)
+                    elif current_match == match:
+                        l_p = m_p
+                        m_p = (l_p + r_p) // 2
 
-        if current_match == match:
-            current_guess = self.two_numbers_guess(current_guess=current_guess, number_1=search_domain[-2], index_1=p_h_index_list[1], number_2=search_domain[-1], index_2=p_h_index_list[0])
+                        if r_p - l_p == freq[search_domain[number_pos]]:
+                            match += r_p - l_p
+                            end_p = r_p
+                            break
 
-            yield current_guess
+                    # search left
+                    elif current_match > match:
+                        r_p = m_p
+                        m_p = (l_p + r_p) // 2
 
-            return
+                # update guess
+                for pos in p_h_index_list[l_p:end_p]:
+                    guess_list[pos] = search_domain[number_pos]
+
+                # update p_h_list
+                del p_h_index_list[l_p:end_p]
+
+                # update search_domain
+                freq[search_domain[number_pos]] -= end_p - l_p
+                number_pos += end_p - l_p
+
+                # update pointer
+                l_p = 0
+                r_p = len(p_h_index_list)
+                m_p = r_p // 2
+
+
+class MinMax(Backtracking):
+
+
+    def _minmax(self, search_domain: List[str]):
+
+        def evaluation(current_guess: str, code_list: List[str]) -> int:
+
+            maximum_remaining_codes = 0
+            for matches in range(len(self._code)+1):
+                new_possible_code_list = []
+                # eliminate based on feedback
+                for code in code_list:
+                    counter = 0
+                    for c1, c2 in zip(list(code), list(current_guess)):
+                        if c1 == c2:
+                            counter += 1
+                    if counter == matches:
+                        new_possible_code_list.append(code)
+
+                if len(new_possible_code_list) > maximum_remaining_codes:
+                    maximum_remaining_codes = len(new_possible_code_list)
+
+            return maximum_remaining_codes
+
+        def get_secret_codes(current_guess: str, current_match: int, cur_secret_codes: List[str]) -> List[str]:
+
+            new_cur_secret_codes = []
+            for code in cur_secret_codes:
+                counter = 0
+                for c1, c2 in zip(list(current_guess), list(code)):
+                    if c1 == c2:
+                        counter += 1
+                if counter == current_match:
+                    new_cur_secret_codes.append(code)
+
+            return new_cur_secret_codes
+
+
+        all_possible_codes = list(permutations(search_domain, len(self._code)))
+        cur_possible_codes = all_possible_codes.copy()
+
+        current_match = 0
+
+        while current_match != len(self._code):
+
+            possible_code_lists = [evaluation(current_guess=''.join(current_guess), code_list=cur_possible_codes) for current_guess in all_possible_codes]
+            index_of_minimum = possible_code_lists.index(min(possible_code_lists))
+
+            current_guess = all_possible_codes[index_of_minimum]
+            current_match = self.game.compare_code(guess=''.join(current_guess))
+
+            cur_possible_codes = get_secret_codes(current_guess=''.join(current_guess), current_match=current_match, cur_secret_codes=cur_possible_codes)
