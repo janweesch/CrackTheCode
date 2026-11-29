@@ -1,6 +1,6 @@
 import random
 from src.utils.utils import generate_code
-from src.computer.algorithms import BruteForce, Backtracking, BinarySearch, Random, MinMax
+from src.computer.algorithms import BruteForce, Backtracking, BinarySearch, Random
 from src.player.player import HumanPlayer
 from src.player.player import Player
 from src.utils.utils import get_code, get_mode
