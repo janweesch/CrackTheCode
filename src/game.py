@@ -38,7 +38,7 @@ class Game:
 
     def select_game_mode(self) -> None:
 
-        self.game_mode = get_mode(prompt="Playing against Computer[c] or another Player[p]", selection=['c', 'p'])
+        self.game_mode = get_mode(prompt="Playing against Computer[c] or another Player[p]?", selection=['c', 'p'])
 
     @staticmethod
     def create_player() -> HumanPlayer:
@@ -51,16 +51,15 @@ class Game:
 
     def create_computer_player(self) -> Player:
 
-        algo = get_mode(prompt="Select the algorithm: \n BruteForce[b]", selection=['R', 'F', 'b', 'a', 'M'])
-
+        algo = get_mode(prompt="Select the algorithm:\nRandom [R]\nBruteForce [F]\nBacktracking [B]\nBinarySearch [S]\n", selection=['R', 'F', 'B', 'S'])
         match algo:
             case 'R':
                 return Random(code=generate_code(code_length=self._code_length), game=self)
             case 'F':
                 return BruteForce(code=generate_code(code_length=self._code_length), game=self)
-            case 'b':
-                return Backtracking(code=generate_code(code_length=self._code_length), game=self)
             case 'B':
+                return Backtracking(code=generate_code(code_length=self._code_length), game=self)
+            case 'S':
                 return BinarySearch(code=generate_code(code_length=self._code_length), game=self)
 
     def set_current_player(self) -> None:
