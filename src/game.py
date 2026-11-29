@@ -24,9 +24,10 @@ class Game:
         def __init__(self, game):
             self.game = game
 
-        def log_table(self, guess: str, match: int):
+        def log_table(self, guess: str, match: int, secret = True):
 
             print(end="\r")
+            guess = guess if not secret else len(guess)*"*"
             print(f"{self.game.get_current_player().who_am_i():{Game.Logger.OUTPUT_SPACE}s}"f"{guess:{Game.Logger.OUTPUT_SPACE}s}"f"{match}")
 
         def log_victory(self):
