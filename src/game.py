@@ -101,5 +101,5 @@ class Game:
         logger.log_victory()
 
 if __name__=="__main__":
-    crackthecode = Game()
+    crackthecode = Game(code_length=5)
     crackthecode.game_loop()
