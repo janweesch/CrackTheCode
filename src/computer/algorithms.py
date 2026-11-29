@@ -14,38 +14,33 @@ class Algorithm(Player):
         code: Secret code of the computer. This code will be used to be compared with the other player guess.
         game: A game instant.
     """
-    _guess_counter = 0
-    _code_domain = [] # final search domain to find the opponents code
-    _place_holder_domain = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] # list of placeholders
-    _domain = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] # possible solution space
-
     def __init__(self, code: str, game: Game):
 
         self._code = code
         self.game = game
 
+        self._guess_counter = 0
+        self._code_domain = [] # final search domain to find the opponents code
+        self._place_holder_domain = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] # list of placeholders
+        self._domain = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] # possible solution space
+
     def next_guess(self) -> str:
         pass
 
-    @classmethod
-    def get_guess_counter(cls) -> int:
-        return cls._guess_counter
+    def get_guess_counter(self) -> int:
+        return self._guess_counter
 
-    @classmethod
-    def increment_guess_counter(cls) -> None:
-        Algorithm._guess_counter += 1
+    def increment_guess_counter(self) -> None:
+        self._guess_counter += 1
 
-    @classmethod
-    def add_guess_number(cls, number: str, multiplicator: int) -> None:
-        Algorithm._code_domain.extend([number]*multiplicator)
+    def add_guess_number(self, number: str, multiplicator: int) -> None:
+        self._code_domain.extend([number]*multiplicator)
 
-    @classmethod
-    def remove_place_holder(cls, number: str) -> None:
-        Algorithm._place_holder_domain.remove(number)
+    def remove_place_holder(self, number: str) -> None:
+        self._place_holder_domain.remove(number)
 
-    @classmethod
-    def remove_domain_number(cls, number: str):
-        Algorithm._domain.remove(number)
+    def remove_domain_number(self, number: str):
+        self._domain.remove(number)
 
     def get_code(self) -> str:
         return self._code
@@ -77,7 +72,7 @@ class Random(Algorithm):
         for i in range(len(self._code)):
             guess += str(random.randrange(0, 10, 1))
 
-        Algorithm.increment_guess_counter()
+        self.increment_guess_counter()
 
         return guess
 
@@ -100,7 +95,7 @@ class BruteForce(Algorithm):
         guess = self._remaining_guesses.__next__()
         guess = ''.join(guess)
 
-        Algorithm.increment_guess_counter()
+        self.increment_guess_counter()
 
         return guess
 
@@ -122,14 +117,14 @@ class Backtracking(Algorithm):
 
         def next_guess(self) -> str:
 
-            guess_number = random.choice(Algorithm._domain)
+            guess_number = random.choice(self._domain)
             guess = len(self._code) * guess_number
             match = self.game.compare_code(guess=guess)
 
-            Algorithm.add_guess_number(number=guess_number, multiplicator=match)
-            Algorithm.remove_domain_number(number=guess_number)
+            self.add_guess_number(number=guess_number, multiplicator=match)
+            self.remove_domain_number(number=guess_number)
             if match > 0:
-                Algorithm.remove_place_holder(number=guess_number)
+                self.remove_place_holder(number=guess_number)
 
             return guess
 
@@ -145,16 +140,16 @@ class Backtracking(Algorithm):
 
     def next_guess(self) -> str:
 
-        if len(Algorithm._code_domain )<len(self._code):
+        if len(self.pre_algo._code_domain) < len(self._code):
             guess = self.pre_algo.next_guess()
-            if self.backtracking is None and len(Algorithm._code_domain) == len(self._code):
-                starting_guess = len(self._code) * random.choice(Algorithm._place_holder_domain)
-                self.backtracking = self._backtrack(current_guess=starting_guess, index=0, current_domain=Algorithm._code_domain.copy())
+            if self.backtracking is None and len(self.pre_algo._code_domain) == len(self._code):
+                starting_guess = len(self._code) * random.choice(self.pre_algo._place_holder_domain)
+                self.backtracking = self._backtrack(current_guess=starting_guess, index=0, current_domain=self.pre_algo._code_domain.copy())
 
         elif self.backtracking is not None:
             guess = next(self.backtracking)
 
-        Algorithm.increment_guess_counter()
+        self.increment_guess_counter()
 
         return guess
 
@@ -187,8 +182,8 @@ class BinarySearch(Backtracking):
     How it works:
         1. Find the numbers (pre_algo, e.g. SameDigit):
             Guesses like "3333" are made. The number of matches tells how often this number appears in the code.
-            The found numbers are collected in Algorithm._code_domain until it holds as many numbers as the code is
-            long. Numbers which do not appear in the code stay in Algorithm._place_holder_domain.
+            The found numbers are collected in pre_algo._code_domain until it holds as many numbers as the code is
+            long. Numbers which do not appear in the code stay in pre_algo._place_holder_domain.
         2. Starting guess:
             The guess is filled with one place holder, e.g. "7777". A place holder is not part of the code, so it
             never creates a match. Every match of a later guess therefore comes from the numbers that were placed.
@@ -218,16 +213,16 @@ class BinarySearch(Backtracking):
 
     def next_guess(self):
 
-        if len(Algorithm._code_domain) < len(self._code):
+        if len(self.pre_algo._code_domain) < len(self._code):
             guess = self.pre_algo.next_guess()
-            if self.backtracking is None and len(Algorithm._code_domain) == len(self._code):
-                starting_guess = len(self._code) * random.choice(Algorithm._place_holder_domain)
-                self.backtracking = self._binary_search(guess=starting_guess, search_domain=Algorithm._code_domain.copy())
+            if self.backtracking is None and len(self.pre_algo._code_domain) == len(self._code):
+                starting_guess = len(self._code) * random.choice(self.pre_algo._place_holder_domain)
+                self.backtracking = self._binary_search(guess=starting_guess, search_domain=self.pre_algo._code_domain.copy())
 
         elif self.backtracking is not None:
             guess = next(self.backtracking)
 
-        Algorithm.increment_guess_counter()
+        self.increment_guess_counter()
 
         return guess
 
@@ -245,7 +240,7 @@ class BinarySearch(Backtracking):
         m_p = r_p // 2  # up rounded middle element
         end_p = 0
 
-        guess_list = list(guess) # guess list
+        guess_list = list(guess)
 
         match = 0 # number of correct positions
 
@@ -316,18 +311,16 @@ class BinarySearch(Backtracking):
                         r_p = m_p
                         m_p = (l_p + r_p) // 2
 
-                # update guess
                 for pos in p_h_index_list[l_p:end_p]:
                     guess_list[pos] = search_domain[number_pos]
 
-                # update p_h_list
+                # Keep only the positions that are still unknown.
                 del p_h_index_list[l_p:end_p]
 
-                # update search_domain
                 freq[search_domain[number_pos]] -= end_p - l_p
                 number_pos += end_p - l_p
 
-                # update pointer
+                # Reset the search interval for the next number.
                 l_p = 0
                 r_p = len(p_h_index_list)
                 m_p = r_p // 2
