@@ -1,8 +1,8 @@
 import random
 from src.utils.utils import generate_code
-from computer.algorithms import BruteForce, Backtracking, BinaryBacktracking
-from player.player import HumanPlayer
-from player.player import Player
+from src.computer.algorithms import BruteForce, Backtracking, BinarySearch, Random, MinMax
+from src.player.player import HumanPlayer
+from src.player.player import Player
 from src.utils.utils import get_code, get_mode
 
 class Game:
@@ -51,18 +51,17 @@ class Game:
 
     def create_computer_player(self) -> Player:
 
-        algo = get_mode(prompt="Select the algorithm: \n BruteForce[b]", selection=['B', 'b', 'a', 's'])
+        algo = get_mode(prompt="Select the algorithm: \n BruteForce[b]", selection=['R', 'F', 'b', 'a', 'M'])
 
         match algo:
+            case 'R':
+                return Random(code=generate_code(code_length=self._code_length), game=self)
+            case 'F':
+                return BruteForce(code=generate_code(code_length=self._code_length), game=self)
             case 'b':
-                return BruteForce(code=generate_code(code_length=self._code_length))
-            # case 'a':
-            #     return AlternatingDigits(code=generate_code(code_length=self._code_length))
-            # case 's':
-            #     return SameDigit(code=generate_code(code_length=self._code_length))
+                return Backtracking(code=generate_code(code_length=self._code_length), game=self)
             case 'B':
-                return BinaryBacktracking(code=generate_code(code_length=self._code_length), game=self)
-
+                return BinarySearch(code=generate_code(code_length=self._code_length), game=self)
 
     def set_current_player(self) -> None:
         self._current_player = 1 - self._current_player
@@ -101,5 +100,5 @@ class Game:
         logger.log_victory()
 
 if __name__=="__main__":
-    crackthecode = Game(code_length=5)
+    crackthecode = Game(code_length=4)
     crackthecode.game_loop()

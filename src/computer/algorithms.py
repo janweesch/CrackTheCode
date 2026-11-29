@@ -55,7 +55,7 @@ class Algorithm(Player):
             current_guess_list[index_2] = number_2
             return ''.join(current_guess_list)
 
-class RandomCode(Algorithm):
+class Random(Algorithm):
 
     def __init__(self, code: str, game: Game):
 
@@ -86,18 +86,6 @@ class BruteForce(Algorithm):
         guess = ''.join(guess)
 
         Algorithm.increment_guess_counter()
-
-        return guess
-
-class AlternatingDigits(Algorithm):
-
-    def __init__(self, code: str, game: Game):
-
-        super().__init__(code=code, game=game)
-
-    def next_guess(self) -> str:
-
-        guess = ''.join(f"{(i+self._guess_counter) % 10}" for i in range(len(self._code)))
 
         return guess
 
@@ -165,7 +153,7 @@ class Backtracking(Algorithm):
                 current_domain.remove(c)
                 yield from self._backtrack(current_guess=current_guess, index=index+1, current_domain=current_domain)
 
-class BinaryBacktracking(Backtracking):
+class BinarySearch(Backtracking):
 
     def next_guess(self):
 
@@ -187,7 +175,7 @@ class BinaryBacktracking(Backtracking):
         p_h_index_list = [index for index in range(len(guess))] # indexes of place holders (p_h)
 
         freq = Counter(search_domain)
-        search_domain.sort(key=lambda x: freq[x])
+        search_domain.sort(key=lambda x: (freq[x], x))
         search_domain_length = len(search_domain)
 
         # pointers
@@ -208,6 +196,8 @@ class BinaryBacktracking(Backtracking):
                     guess_list[index] = search_domain[number_pos]
                 yield ''.join(guess_list)
 
+                number_pos = search_domain_length
+
             elif search_domain_length-number_pos == 2:
 
                 # Last possible choices
@@ -226,7 +216,10 @@ class BinaryBacktracking(Backtracking):
 
                     yield current_guess
 
+                number_pos = search_domain_length
+
             else:
+                maximum_match_incr = freq[search_domain[number_pos]]
                 while True:
 
                     current_guess_list = guess_list.copy()
@@ -240,6 +233,7 @@ class BinaryBacktracking(Backtracking):
 
                     current_match = self.game.compare_code(guess=current_guess)
 
+
                     # search right
                     if current_match == match + m_p - l_p:
                         match += m_p - l_p
@@ -250,13 +244,14 @@ class BinaryBacktracking(Backtracking):
                         l_p = m_p
                         m_p = (l_p + r_p) // 2
 
-                        if r_p - l_p == freq[search_domain[number_pos]]:
+                        if r_p - l_p == maximum_match_incr:
                             match += r_p - l_p
                             end_p = r_p
                             break
 
                     # search left
                     elif current_match > match:
+                        maximum_match_incr = current_match - match
                         r_p = m_p
                         m_p = (l_p + r_p) // 2
 
@@ -275,57 +270,3 @@ class BinaryBacktracking(Backtracking):
                 l_p = 0
                 r_p = len(p_h_index_list)
                 m_p = r_p // 2
-
-
-class MinMax(Backtracking):
-
-
-    def _minmax(self, search_domain: List[str]):
-
-        def evaluation(current_guess: str, code_list: List[str]) -> int:
-
-            maximum_remaining_codes = 0
-            for matches in range(len(self._code)+1):
-                new_possible_code_list = []
-                # eliminate based on feedback
-                for code in code_list:
-                    counter = 0
-                    for c1, c2 in zip(list(code), list(current_guess)):
-                        if c1 == c2:
-                            counter += 1
-                    if counter == matches:
-                        new_possible_code_list.append(code)
-
-                if len(new_possible_code_list) > maximum_remaining_codes:
-                    maximum_remaining_codes = len(new_possible_code_list)
-
-            return maximum_remaining_codes
-
-        def get_secret_codes(current_guess: str, current_match: int, cur_secret_codes: List[str]) -> List[str]:
-
-            new_cur_secret_codes = []
-            for code in cur_secret_codes:
-                counter = 0
-                for c1, c2 in zip(list(current_guess), list(code)):
-                    if c1 == c2:
-                        counter += 1
-                if counter == current_match:
-                    new_cur_secret_codes.append(code)
-
-            return new_cur_secret_codes
-
-
-        all_possible_codes = list(permutations(search_domain, len(self._code)))
-        cur_possible_codes = all_possible_codes.copy()
-
-        current_match = 0
-
-        while current_match != len(self._code):
-
-            possible_code_lists = [evaluation(current_guess=''.join(current_guess), code_list=cur_possible_codes) for current_guess in all_possible_codes]
-            index_of_minimum = possible_code_lists.index(min(possible_code_lists))
-
-            current_guess = all_possible_codes[index_of_minimum]
-            current_match = self.game.compare_code(guess=''.join(current_guess))
-
-            cur_possible_codes = get_secret_codes(current_guess=''.join(current_guess), current_match=current_match, cur_secret_codes=cur_possible_codes)
