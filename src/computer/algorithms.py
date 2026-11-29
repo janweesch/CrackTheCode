@@ -9,7 +9,11 @@ if TYPE_CHECKING:
 from src.player.player import Player
 
 class Algorithm(Player):
-
+    """Base class for computer Player.
+    Args:
+        code: Secret code of the computer. This code will be used to be compared with the other player guess.
+        game: A game instant.
+    """
     _guess_counter = 0
     _code_domain = [] # final search domain to find the opponents code
     _place_holder_domain = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] # list of placeholders
@@ -56,6 +60,11 @@ class Algorithm(Player):
             return ''.join(current_guess_list)
 
 class Random(Algorithm):
+    """Class for generating random codes.
+    Args:
+        code: Secret code of the computer. This code will be used to be compared with the other player guess.
+        game: A game instant.
+    """
 
     def __init__(self, code: str, game: Game):
 
@@ -73,11 +82,17 @@ class Random(Algorithm):
         return guess
 
 class BruteForce(Algorithm):
+    """Class for guessing the code by iterating through every possible combination.
+    Args:
+        code: Secret code of the computer. This code will be used to be compared with the other player guess.
+        game: A game instant.
+    """
 
     def __init__(self, code: str, game: Game):
 
         super().__init__(code=code, game=game)
 
+        # iterator over all possible combinations
         self._remaining_guesses = product([str(i) for i in range(len(self._code))], repeat=len(self._code))
 
     def next_guess(self) -> str:
@@ -90,8 +105,20 @@ class BruteForce(Algorithm):
         return guess
 
 class Backtracking(Algorithm):
+    """Class for guessing the code with backtracking. A pre-algorithm first determines which numbers are in the code,
+    afterwards the positions of these numbers are found by backtracking.
+    Args:
+        code: Secret code of the computer. This code will be used to be compared with the other player guess.
+        game: A game instant.
+        pre_algo: Algorithm to determine the numbers of the code. Defaults to SameDigit.
+    """
 
     class SameDigit(Algorithm):
+        """Pre-algorithm which guesses codes consisting of one repeated number to find out which numbers are in the code.
+        Args:
+            code: Secret code of the computer. This code will be used to be compared with the other player guess.
+            game: A game instant.
+        """
 
         def next_guess(self) -> str:
 
@@ -113,8 +140,8 @@ class Backtracking(Algorithm):
         if pre_algo is None:
             pre_algo = self.SameDigit(code=code, game=game)
 
-        self.pre_algo = pre_algo
-        self.backtracking = None
+        self.pre_algo = pre_algo # algorithm to find the numbers of the code
+        self.backtracking = None # generator for the guesses after the numbers are found
 
     def next_guess(self) -> str:
 
@@ -154,6 +181,40 @@ class Backtracking(Algorithm):
                 yield from self._backtrack(current_guess=current_guess, index=index+1, current_domain=current_domain)
 
 class BinarySearch(Backtracking):
+    """Class for guessing the code with binary search. A pre-algorithm first determines which numbers are in the code,
+    afterwards the positions of these numbers are found by binary search over the remaining place holders.
+
+    How it works:
+        1. Find the numbers (pre_algo, e.g. SameDigit):
+            Guesses like "3333" are made. The number of matches tells how often this number appears in the code.
+            The found numbers are collected in Algorithm._code_domain until it holds as many numbers as the code is
+            long. Numbers which do not appear in the code stay in Algorithm._place_holder_domain.
+        2. Starting guess:
+            The guess is filled with one place holder, e.g. "7777". A place holder is not part of the code, so it
+            never creates a match. Every match of a later guess therefore comes from the numbers that were placed.
+        3. Sort the search domain:
+            The found numbers are sorted by their frequency (rare numbers first), so equal numbers are next to each
+            other and the most frequent number is handled last.
+        4. Binary search for each number:
+            The number is written into the left half [l_p:m_p] of the still open place holder positions and the
+            guess is compared with the code. `match` is the number of positions already known to be correct.
+                - match increased by the size of the half: the number is correct on all these positions -> fix them.
+                - match did not change: the number is not in the left half -> continue in the right half. If the
+                  right half is as big as the remaining count of this number, it must fill the whole right half.
+                - match increased only partly: the number is in the left half, but not everywhere -> shrink the
+                  search area to the left half.
+            The found positions are fixed in the guess, removed from the open place holder positions, the count of
+            the number is reduced and the pointers are reset for the next search.
+        5. Shortcuts at the end:
+            - Only one kind of number is left: it is written into all open positions.
+            - Only two numbers are left: they are placed in one order. If the match did not increase, the other
+              order is the correct one.
+
+    Args:
+        code: Secret code of the computer. This code will be used to be compared with the other player guess.
+        game: A game instant.
+        pre_algo: Algorithm to determine the numbers of the code. Defaults to SameDigit.
+    """
 
     def next_guess(self):
 
