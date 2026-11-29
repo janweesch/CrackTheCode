@@ -25,9 +25,15 @@ class Algorithm(Player):
         self._domain = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] # possible solution space
 
     def next_guess(self) -> str:
+        """Makes the next guess. Has to be implemented by the subclasses.
+        Returns: The next guess.
+        """
         pass
 
     def get_guess_counter(self) -> int:
+        """Gets the number of guesses.
+        Returns: Number of guesses made by the player.
+        """
         return self._guess_counter
 
     def increment_guess_counter(self) -> None:
@@ -43,12 +49,27 @@ class Algorithm(Player):
         self._domain.remove(number)
 
     def get_code(self) -> str:
+        """Gets the secret code of the computer.
+        Returns: Secret code of the computer.
+        """
         return self._code
 
     def who_am_i(self) -> str:
+        """Gets the name of the player.
+        Returns: Always "Computer".
+        """
         return "Computer"
 
     def two_numbers_guess(self, current_guess_list: List[str], number_1: str, index_1: int, number_2: str, index_2: int) -> str:
+            """Places two numbers into the guess.
+            Args:
+                current_guess_list: Current guess as list of characters. It is changed in place.
+                number_1: First number.
+                index_1: Position of the first number.
+                number_2: Second number.
+                index_2: Position of the second number.
+            Returns: The new guess as string.
+            """
 
             current_guess_list[index_1] = number_1
             current_guess_list[index_2] = number_2
@@ -66,6 +87,9 @@ class Random(Algorithm):
         super().__init__(code=code, game=game)
 
     def next_guess(self) -> str:
+        """Generates a random guess and increments the guess counter.
+        Returns: Random guess.
+        """
 
         guess = ""
 
@@ -88,9 +112,12 @@ class BruteForce(Algorithm):
         super().__init__(code=code, game=game)
 
         # iterator over all possible combinations
-        self._remaining_guesses = product([str(i) for i in range(len(self._code))], repeat=len(self._code))
+        self._remaining_guesses = product([str(i) for i in range(len(self._domain))], repeat=len(self._code))
 
     def next_guess(self) -> str:
+        """Takes the next combination and increments the guess counter.
+        Returns: The next combination.
+        """
 
         guess = self._remaining_guesses.__next__()
         guess = ''.join(guess)
@@ -116,6 +143,10 @@ class Backtracking(Algorithm):
         """
 
         def next_guess(self) -> str:
+            """Guesses a code which consists of one random number from the domain. The number of matches is added to the
+            code domain, the number is removed from the domain and, if it is part of the code, from the place holders.
+            Returns: Guess consisting of one repeated number.
+            """
 
             guess_number = random.choice(self._domain)
             guess = len(self._code) * guess_number
@@ -139,6 +170,10 @@ class Backtracking(Algorithm):
         self.backtracking = None # generator for the guesses after the numbers are found
 
     def next_guess(self) -> str:
+        """Uses the pre-algorithm until all numbers of the code are found, afterwards the guesses of the backtracking.
+        Increments the guess counter.
+        Returns: The next guess.
+        """
 
         if len(self.pre_algo._code_domain) < len(self._code):
             guess = self.pre_algo.next_guess()
@@ -154,6 +189,14 @@ class Backtracking(Algorithm):
         return guess
 
     def _backtrack(self, current_guess: str, index: int, current_domain: List[str]) -> Generator[str]:
+        """Finds the positions of the numbers recursively. A number is placed at the current index, if the match
+        increases it is correct and the next index is searched.
+        Args:
+            current_guess: Current guess.
+            index: Position which is searched.
+            current_domain: Numbers which are not placed yet.
+        Returns: Generator which yields the next guesses.
+        """
 
         if len(self._code)-index <= 2:
             yield current_guess[:-2] + current_domain[-2] + current_domain[-1]
@@ -212,6 +255,10 @@ class BinarySearch(Backtracking):
     """
 
     def next_guess(self):
+        """Uses the pre-algorithm until all numbers of the code are found, afterwards the guesses of the binary search.
+        Increments the guess counter.
+        Returns: The next guess.
+        """
 
         if len(self.pre_algo._code_domain) < len(self._code):
             guess = self.pre_algo.next_guess()
@@ -227,6 +274,12 @@ class BinarySearch(Backtracking):
         return guess
 
     def _binary_search(self, guess: str, search_domain: List[str]):
+        """Finds the positions of the numbers with binary search (see class docstring).
+        Args:
+            guess: Starting guess filled with a place holder.
+            search_domain: Numbers of the code.
+        Returns: Generator which yields the next guesses.
+        """
 
         p_h_index_list = [index for index in range(len(guess))] # indexes of place holders (p_h)
 

@@ -8,18 +8,30 @@ class Player(ABC):
 
     @abstractmethod
     def next_guess(self) -> str:
+        """Makes the next guess.
+        Returns: The next guess.
+        """
         pass
 
     @abstractmethod
     def get_code(self) -> str:
+        """Gets the secret code of the player.
+        Returns: Secret code of the player.
+        """
         pass
 
     @abstractmethod
     def who_am_i(self) -> str:
+        """Gets the name of the player.
+        Returns: Name of the player.
+        """
         pass
 
     @abstractmethod
     def get_guess_counter(self) -> int:
+        """Gets the number of guesses.
+        Returns: Number of guesses made by the player.
+        """
         pass
 
 class HumanPlayer(Player):
@@ -36,14 +48,26 @@ class HumanPlayer(Player):
         self._guess_counter = 0 # number of guesses made by the player
 
     def next_guess(self) -> str:
+        """Reads the next guess from the console and increments the guess counter.
+        Returns: Guess entered by the player.
+        """
         self._guess_counter += 1
         return get_code(code_length=len(self._code), name=self._name)
 
     def get_code(self) -> str:
+        """Gets the secret code of the player.
+        Returns: Secret code of the player.
+        """
         return self._code
 
     def who_am_i(self) -> str:
+       """Gets the name of the player.
+       Returns: Name of the player.
+       """
        return self._name
 
     def get_guess_counter(self) -> int:
+        """Gets the number of guesses.
+        Returns: Number of guesses made by the player.
+        """
         return self._guess_counter

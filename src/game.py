@@ -6,9 +6,19 @@ from src.player.player import Player
 from src.utils.utils import get_code, get_mode
 
 class Game:
+    """Class for the game. It creates the players, switches between them and compares the guesses with the codes.
+    Args:
+        code_length: Number of digits of the secret codes.
+    """
 
     class Logger:
+        """Class for printing the game to the console.
+        Args:
+            game: A game instant.
+        """
+        # width of one column in the output table
         OUTPUT_SPACE = 50
+        # width of the victory message box
         WIDTH = 50
 
         def __init__(self, game):
@@ -31,9 +41,13 @@ class Game:
 
     def __init__(self, code_length: int=4):
 
+        # tuple of the two players
         self._players = ()
+        # index of the player whose turn it is, chosen randomly at the start
         self._current_player = random.randint(1, 1000000) % 2
+        # number of digits of the secret codes
         self._code_length = code_length
+        # "c" against the computer, "p" against another player
         self.game_mode = None
 
     def select_game_mode(self) -> None:
@@ -42,6 +56,9 @@ class Game:
 
     @staticmethod
     def create_player() -> HumanPlayer:
+        """Creates a human player. The name and the secret code are entered via the console.
+        Returns: The created human player.
+        """
 
         print("Enter your name:", end =" ")
         name = input()
@@ -50,6 +67,9 @@ class Game:
         return HumanPlayer(name=name, code=code)
 
     def create_computer_player(self) -> Player:
+        """Creates a computer player with the algorithm selected via the console and a random secret code.
+        Returns: The created computer player.
+        """
 
         algo = get_mode(prompt="Select the algorithm:\nRandom [R]\nBruteForce [F]\nBacktracking [B]\nBinarySearch [S]\n", selection=['R', 'F', 'B', 'S'])
         match algo:
@@ -66,10 +86,19 @@ class Game:
         self._current_player = 1 - self._current_player
 
     def get_current_player(self) -> Player:
+        """Gets the player whose turn it is.
+        Returns: The current player.
+        """
         return self._players[self._current_player]
 
     def compare_code(self, guess: str) -> int:
+        """Compares the guess with the code of the opponent.
+        Args:
+            guess: Guess of the current player.
+        Returns: Number of digits in the correct position.
+        """
 
+        # count the positions where the guess matches the code of the opponent
         match = 0
         for i, j in zip(guess, self._players[1-self._current_player].get_code()):
             if i==j:
@@ -79,15 +108,18 @@ class Game:
 
     def game_loop(self):
 
+        # create the players depending on the game mode
         self.select_game_mode()
         self._players = (self.create_player(), self.create_computer_player()) if self.game_mode == "c" else (self.create_player(), self.create_player())
 
+        # create the logger and make the first guess of the randomly chosen player
         logger = Game.Logger(self)
         guess = self.get_current_player().next_guess()
 
         match = self.compare_code(guess=guess)
         logger.log_table(guess=guess, match=match)
 
+        # players take turns until one of them has guessed the whole code
         while match < self._code_length:
 
             self.set_current_player()
