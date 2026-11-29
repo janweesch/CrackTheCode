@@ -7,7 +7,7 @@ from src.computer import algorithms
 def game_engine():
     def _game_engine(length: int, code: str):
         g = game.Game(code_length=length)
-        g._players = (algorithms.BinaryBacktracking(code=code, game=g),)
+        g._players = (algorithms.BinarySearch(code=code, game=g),)
         g._current_player = 1
         return g
     return _game_engine
@@ -42,7 +42,7 @@ def test_compare_code(game_engine, length, code, guess, expected):
         (8, "33300022", 8*["1"], ["3", "3", "3", "0", "0", "0", "2", "2"], "33300022"),
     ],
 )
-def test_binary_backtracking(game_engine, length, code, initial_guess, search_domain, expected):
+def test_binary_search(game_engine, length, code, initial_guess, search_domain, expected):
     g = game_engine(length, code)
 
     generator = g._players[0]._binary_search(
